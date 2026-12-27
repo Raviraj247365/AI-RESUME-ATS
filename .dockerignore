@@ -1,0 +1,11 @@
+﻿.env
+.env.*
+.streamlit/secrets.toml
+venv/
+.venv/
+.git/
+__pycache__/
+*.pyc
+*.log
+backend/logs/
+jupyter notebooks/
