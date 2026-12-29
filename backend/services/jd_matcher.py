@@ -1,9 +1,15 @@
+
 from typing import List, Dict
 
 import spacy
 from rapidfuzz import fuzz
 
-from backend.utils.matching import fuzzy_match_keywords, normalize_skill
+from backend.utils.matching import (
+    clean_jd_keywords,
+    extract_known_technical_skills,
+    fuzzy_match_keywords,
+    normalize_skill,
+)
 
 
 def calculate_semantic_similarity(
@@ -19,36 +25,36 @@ def calculate_semantic_similarity(
 def identify_matched_keywords(
     resume_keywords: List[str], jd_keywords: List[str]
 ) -> List[str]:
-    result = fuzzy_match_keywords(resume_keywords, jd_keywords, threshold=80)
+    cleaned_jd = clean_jd_keywords(jd_keywords)
+    result = fuzzy_match_keywords(resume_keywords, cleaned_jd, threshold=80)
     return result["matched"]
 
 
 def identify_missing_keywords(
     resume_keywords: List[str], jd_keywords: List[str], top_n: int = 15
 ) -> List[str]:
-    result = fuzzy_match_keywords(resume_keywords, jd_keywords, threshold=80)
+    cleaned_jd = clean_jd_keywords(jd_keywords)
+    result = fuzzy_match_keywords(resume_keywords, cleaned_jd, threshold=80)
     return result["missing"][:top_n]
 
 
 def analyze_skills_gap(
     resume_skills: List[str], jd_text: str, nlp: spacy.Language
 ) -> List[str]:
-    doc = nlp(jd_text[:5000])
-    jd_skills = set()
+    """
+    Compare known technical skills found in the JD with resume skills.
+    Avoid generic noun chunks that create noisy skill-gap results.
+    """
+    jd_skills = extract_known_technical_skills(jd_text)
 
-    for ent in doc.ents:
-        if ent.label_ in ["PRODUCT", "ORG", "LANGUAGE"]:
-            jd_skills.add(ent.text.lower())
-
-    for chunk in doc.noun_chunks:
-        ct = chunk.text.lower().strip()
-        if 1 <= len(ct.split()) <= 4:
-            jd_skills.add(ct)
-
-    # Normalize resume skills for comparison.
-    resume_normalized = {normalize_skill(s) for s in resume_skills}
+    resume_normalized = {
+        normalize_skill(skill)
+        for skill in resume_skills
+        if isinstance(skill, str) and skill.strip()
+    }
 
     gap = []
+
     for jd_skill in jd_skills:
         jd_norm = normalize_skill(jd_skill)
 
@@ -56,10 +62,15 @@ def analyze_skills_gap(
             continue
 
         best_score = max(
-            (fuzz.token_sort_ratio(jd_norm, rs) for rs in resume_normalized),
+            (
+                fuzz.ratio(jd_norm, resume_norm)
+                for resume_norm in resume_normalized
+                if abs(len(jd_norm) - len(resume_norm)) <= 3
+            ),
             default=0,
         )
-        if best_score < 75:
+
+        if best_score < 80:
             gap.append(jd_skill)
 
     return sorted(gap)[:20]
@@ -75,11 +86,14 @@ def calculate_match_percentage(
     Semantic similarity is intentionally excluded because the embedding
     model is disabled on the 512 MB free-tier instance.
     """
-    if not jd_keywords:
+    cleaned_jd = clean_jd_keywords(jd_keywords)
+
+    if not cleaned_jd:
         return 0.0
 
-    matched = identify_matched_keywords(resume_keywords, jd_keywords)
-    keyword_overlap = len(matched) / len(jd_keywords)
+    matched = identify_matched_keywords(resume_keywords, cleaned_jd)
+    keyword_overlap = len(matched) / len(cleaned_jd)
+
     return float(max(0.0, min(keyword_overlap * 100.0, 100.0)))
 
 
@@ -95,11 +109,26 @@ def compare_resume_with_jd(
     semantic_similarity = calculate_semantic_similarity(
         resume_text, jd_text, embedder
     )
-    matched_keywords = identify_matched_keywords(resume_keywords, jd_keywords)
-    missing_keywords = identify_missing_keywords(resume_keywords, jd_keywords)
-    skills_gap = analyze_skills_gap(resume_skills, jd_text, nlp)
+
+    # Add technical skills found directly in the JD.
+    all_jd_keywords = clean_jd_keywords(
+        list(jd_keywords) + extract_known_technical_skills(jd_text)
+    )
+
+    matched_keywords = identify_matched_keywords(
+        resume_keywords, all_jd_keywords
+    )
+
+    missing_keywords = identify_missing_keywords(
+        resume_keywords, all_jd_keywords
+    )
+
+    skills_gap = analyze_skills_gap(
+        resume_skills, jd_text, nlp
+    )
+
     match_percentage = calculate_match_percentage(
-        resume_keywords, jd_keywords, semantic_similarity
+        resume_keywords, all_jd_keywords, semantic_similarity
     )
 
     return {
