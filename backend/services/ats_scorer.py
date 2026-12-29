@@ -1,6 +1,7 @@
 from __future__ import annotations
 import re
 import spacy
+import numpy as np
 from backend.utils.file_utils import log_warning
 from typing import Dict, List, Optional, Tuple
 
@@ -410,10 +411,20 @@ def calculate_overall_score(
         bonuses['perfect_grammar'] = 1.0
         score += 1.0
 
-    if jd_keywords and len(jd_keywords) > 0:
+    cleaned_jd_keywords = clean_jd_keywords(jd_keywords or [])
+
+    if cleaned_jd_keywords:
         all_resume_terms = list(set((keywords or []) + (skills or [])))
-        fuzzy_result     = fuzzy_match_keywords(all_resume_terms, jd_keywords, threshold=80)
-        missing_pct      = len(fuzzy_result['missing']) / len(jd_keywords)
+
+        fuzzy_result = fuzzy_match_keywords(
+            all_resume_terms,
+            cleaned_jd_keywords,
+            threshold=80
+        )
+
+        missing_pct = (
+            len(fuzzy_result['missing']) / len(cleaned_jd_keywords)
+        )
 
         if missing_pct > 0.7:
             penalties['missing_jd_keywords'] = 15.0
