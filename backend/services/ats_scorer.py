@@ -1,6 +1,6 @@
+from __future__ import annotations
 import re
 import spacy
-from sentence_transformers import SentenceTransformer
 from typing import Dict, List, Optional, Tuple
 
 from backend.utils.file_utils import log_warning
