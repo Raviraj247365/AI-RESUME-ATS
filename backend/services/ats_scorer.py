@@ -1,12 +1,14 @@
 from __future__ import annotations
 import re
 import spacy
+from backend.utils.file_utils import log_warning
 from typing import Dict, List, Optional, Tuple
 
-from backend.utils.file_utils import log_warning
 from backend.utils.matching import (
     fuzzy_match_keywords,
-    clean_jd_keywords
+    clean_jd_keywords,
+    normalize_skill,
+    SKILL_ALIASES,
 )
 
 ZIP_CODE_PATTERN = r'\b\d{5}(?:-\d{4})?\b'
@@ -77,6 +79,8 @@ def _calculate_semantic_similarity(skill: str, text: str, embedder: SentenceTran
     #similarity = (A · B) / (|A| × |B|)
     if not skill or not text:
         return 0.0
+    if embedder is None:
+        return 0.0
     try:
         skill_vec  = embedder.encode(skill, convert_to_tensor=False)
         text_vec   = embedder.encode(text,  convert_to_tensor=False)
@@ -90,15 +94,44 @@ def _calculate_semantic_similarity(skill: str, text: str, embedder: SentenceTran
         log_warning(f"Similarity error for '{skill}': {e}", context='ats_scorer')
         return 0.0
 
-def _skill_matches(skill: str, text: str, embedder: SentenceTransformer, threshold: float) -> Tuple[bool, float]:
+def _skill_matches(
+    skill: str,
+    text: str,
+    embedder: SentenceTransformer,
+    threshold: float,
+) -> Tuple[bool, float]:
 
-    #fast, o(n) directly check if skill is a substring of the text (case-insensitive)
-    if skill.lower() in text.lower():
-        return True, 1.0
-    
-    #slow, semantic similarity check using sentence embeddings
+    if not skill or not text:
+        return False, 0.0
+
+    normalized_skill = normalize_skill(skill)
+
+    # Original skill, canonical name and known aliases
+    candidates = {skill.strip(), normalized_skill}
+
+    for alias, canonical in SKILL_ALIASES.items():
+        if normalize_skill(canonical) == normalized_skill:
+            candidates.add(alias)
+
+    # Exact phrase matching with safe word boundaries
+    for candidate in candidates:
+        pattern = (
+            r"(?<![a-zA-Z0-9])"
+            + re.escape(candidate)
+            + r"(?![a-zA-Z0-9])"
+        )
+
+        if re.search(pattern, text, re.IGNORECASE):
+            return True, 1.0
+
+    # Semantic fallback when an embedder is available
+    if embedder is None:
+        return False, 0.0
+
     sim = _calculate_semantic_similarity(skill, text, embedder)
     return sim >= threshold, sim
+
+
 
 #Skill validation
 def validate_skills_with_projects(
