@@ -1,8 +1,13 @@
 import re
 import spacy
+from sentence_transformers import SentenceTransformer
 from typing import Dict, List, Optional, Tuple
 
-from backend.utils.matching import fuzzy_match_keywords
+from backend.utils.file_utils import log_warning
+from backend.utils.matching import (
+    fuzzy_match_keywords,
+    clean_jd_keywords
+)
 
 ZIP_CODE_PATTERN = r'\b\d{5}(?:-\d{4})?\b'
 
@@ -68,31 +73,39 @@ def detect_location_info(text: str, nlp: spacy.Language) -> Dict:
         'penalty_applied':    penalty,
     }
 
-def _skill_matches(
-    skill: str,
-    text: str,
-    embedder=None,
-    threshold: float = 0.6,
-) -> Tuple[bool, float]:
-    """Check for an explicit skill mention without loading an embedding model."""
+def _calculate_semantic_similarity(skill: str, text: str, embedder: SentenceTransformer) -> float:
+    #similarity = (A · B) / (|A| × |B|)
     if not skill or not text:
-        return False, 0.0
+        return 0.0
+    try:
+        skill_vec  = embedder.encode(skill, convert_to_tensor=False)
+        text_vec   = embedder.encode(text,  convert_to_tensor=False)
 
-    # Match the complete skill phrase, case-insensitively.
-    # This avoids treating a short skill as a match inside a longer word.
-    pattern = r"(?<!\\w)" + re.escape(skill.strip()) + r"(?!\\w)"
-    if re.search(pattern, text, re.IGNORECASE):
+        similarity = np.dot(skill_vec, text_vec) / (
+            np.linalg.norm(skill_vec) * np.linalg.norm(text_vec)
+        )
+
+        return float(max(0.0, min(1.0, similarity)))
+    except Exception as e:
+        log_warning(f"Similarity error for '{skill}': {e}", context='ats_scorer')
+        return 0.0
+
+def _skill_matches(skill: str, text: str, embedder: SentenceTransformer, threshold: float) -> Tuple[bool, float]:
+
+    #fast, o(n) directly check if skill is a substring of the text (case-insensitive)
+    if skill.lower() in text.lower():
         return True, 1.0
-
-    return False, 0.0
-
+    
+    #slow, semantic similarity check using sentence embeddings
+    sim = _calculate_semantic_similarity(skill, text, embedder)
+    return sim >= threshold, sim
 
 #Skill validation
 def validate_skills_with_projects(
     skills: List[str],
     projects: List[Dict],
     experience_entries: List[Dict],
-    embedder=None,
+    embedder: SentenceTransformer,
     threshold: float = 0.6,
 ) -> Dict:
     
@@ -188,26 +201,51 @@ def _calc_formatting_score(parsed_resume: Dict, text: str) -> float:
     return min(20.0, max(0.0, score))
 
 #02 keyword score
+
 def _calc_keywords_score(
     resume_keywords: List[str],
     skills: List[str],
-    jd_keywords: Optional[List[str]] = None,
+    jd_keywords: Optional[List[str]] = None
 ) -> float:
     score = 0.0
 
-    score += _tier_score(len(resume_keywords), [(20,10.0),(15,8.0),(10,6.0),(5,4.0),(3,2.0)])
-    score += _tier_score(len(skills),          [(15,10.0),(10,8.0),(7,6.0),(5,4.0),(3,2.0)])
+    score += _tier_score(
+        len(resume_keywords),
+        [(20, 10.0), (15, 8.0), (10, 6.0), (5, 4.0), (3, 2.0)]
+    )
+
+    score += _tier_score(
+        len(skills),
+        [(15, 10.0), (10, 8.0), (7, 6.0), (5, 4.0), (3, 2.0)]
+    )
 
     if jd_keywords:
-        all_resume_terms = list(set(resume_keywords + skills))
-        fuzzy_result     = fuzzy_match_keywords(all_resume_terms, jd_keywords, threshold=80)
-        match_pct        = len(fuzzy_result['matched']) / len(jd_keywords) if jd_keywords else 0
-        score += _tier_score(match_pct, [(0.7,5.0),(0.5,4.0),(0.3,3.0),(0.2,2.0),(0.1,1.0)])
-    
+        cleaned_jd_keywords = clean_jd_keywords(jd_keywords)
+
+        if cleaned_jd_keywords:
+            all_resume_terms = list(set(resume_keywords + skills))
+
+            fuzzy_result = fuzzy_match_keywords(
+                all_resume_terms,
+                cleaned_jd_keywords,
+                threshold=80
+            )
+
+            match_pct = (
+                len(fuzzy_result["matched"]) / len(cleaned_jd_keywords)
+            )
+
+            score += _tier_score(
+                match_pct,
+                [(0.7, 5.0), (0.5, 4.0), (0.3, 3.0),
+                 (0.2, 2.0), (0.1, 1.0)]
+            )
+
     elif len(resume_keywords) >= 10:
         score += 3.0
 
     return min(25.0, max(0.0, score))
+
 
 #3. CONTENT QUALITY SCORE
 def _calc_content_score(

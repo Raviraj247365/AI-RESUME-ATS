@@ -45,6 +45,9 @@ GENERIC_KEYWORDS = {
     "web applications", "backend apis",
     "frontend interfaces", "databases",
     "full stack developer", "a full stack developer",
+    "developer", "engineer", "programmer",
+    "software developer", "software engineer",
+    "job", "role", "position",
 }
 
 TECHNICAL_SKILLS = {
