@@ -60,3 +60,26 @@ def test_false_positives_remain_unvalidated():
 
     assert [item["skill"] for item in result["validated_skills"]] == ["React"]
     assert result["unvalidated_skills"] == ["Java", "SQL"]
+
+def test_titles_and_company_names_alone_do_not_validate_skills():
+    result = validate_skills_with_projects(
+        skills=["Python", "SQL"],
+        projects=[
+            {
+                "title": "Python SQL Dashboard",
+                "description": "Created monthly business reports.",
+            }
+        ],
+        experience_entries=[
+            {
+                "job_title": "Python Developer",
+                "company": "SQL Analytics",
+                "description": "Coordinated client requests.",
+            }
+        ],
+        embedder=None,
+    )
+
+    assert result["validated_skills"] == []
+    assert result["unvalidated_skills"] == ["Python", "SQL"]
+    assert result["validation_percentage"] == 0.0

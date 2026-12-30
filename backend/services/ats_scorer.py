@@ -152,8 +152,9 @@ def validate_skills_with_projects(
             'validation_score':      0.0,
         }
 
+    # Only actual experience descriptions count as skill evidence.
     experience_text = ' '.join(
-        f"{e.get('job_title', '')} {e.get('company', '')} {e.get('description', '')}"
+        str(e.get('description', '') or '')
         for e in experience_entries
         if isinstance(e, dict)
     ).strip()
@@ -167,7 +168,10 @@ def validate_skills_with_projects(
         max_similarity    = 0.0
 
         for project in projects:
-            project_text = f"{project.get('title', '')} {project.get('description', '')}"
+            if not isinstance(project, dict):
+                continue
+            # Project titles alone do not prove practical skill usage.
+            project_text = str(project.get('description', '') or '')
             matched, sim = _skill_matches(skill, project_text, embedder, threshold)
             max_similarity = max(max_similarity, sim)
 
