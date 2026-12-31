@@ -3,18 +3,24 @@ import streamlit as st
 import sys
 from pathlib import Path
 
-# Ensure project root is available
+# --------------------------------------------------
+# PROJECT CONFIGURATION
+# --------------------------------------------------
+
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-# Page configuration
 st.set_page_config(
     page_title="ATS Resume Scorer",
     page_icon="🎯",
     layout="wide",
-    initial_sidebar_state="expanded"
+    initial_sidebar_state="expanded",
 )
 
-# Initialize authentication state
+
+# --------------------------------------------------
+# SESSION STATE
+# --------------------------------------------------
+
 for key, default in [
     ("access_token", None),
     ("refresh_token", None),
@@ -27,9 +33,18 @@ for key, default in [
         st.session_state[key] = default
 
 
-# Handle Google OAuth callback
+# --------------------------------------------------
+# SUPABASE CLIENT
+# --------------------------------------------------
+
+from frontend.services import supabase_client
+
+
+# --------------------------------------------------
+# GOOGLE OAUTH CALLBACK
+# --------------------------------------------------
+
 if not st.session_state.access_token and "code" in st.query_params:
-    from frontend.services import supabase_client
 
     result = supabase_client.exchange_code_for_session(
         st.query_params["code"]
@@ -41,34 +56,152 @@ if not st.session_state.access_token and "code" in st.query_params:
         st.session_state.auth_error = (
             f"Google sign-in failed: {result['error']}"
         )
+
     else:
         st.session_state.access_token = result["access_token"]
         st.session_state.refresh_token = result["refresh_token"]
         st.session_state.user_id = result["user_id"]
         st.session_state.user_email = result["email"]
+
         st.rerun()
 
 
-# Load custom CSS
+# --------------------------------------------------
+# LOAD CUSTOM CSS
+# --------------------------------------------------
+
 def load_css():
-    css_path = Path(__file__).parent / "assets" / "styles.css"
+
+    css_path = (
+        Path(__file__).parent
+        / "assets"
+        / "styles.css"
+    )
 
     try:
         with open(css_path, "r", encoding="utf-8") as file:
             return f"<style>{file.read()}</style>"
+
     except FileNotFoundError:
         return ""
 
 
-st.markdown(load_css(), unsafe_allow_html=True)
+st.markdown(
+    load_css(),
+    unsafe_allow_html=True,
+)
 
 
-# Initialize page navigation
+# --------------------------------------------------
+# LOGIN ACCESSIBILITY OVERRIDES
+# --------------------------------------------------
+
+st.markdown(
+    """
+    <style>
+
+    /* Login labels */
+    [data-testid="stSidebar"] [data-testid="stTextInput"] label {
+        color: #FFFFFF !important;
+        font-weight: 600 !important;
+        opacity: 1 !important;
+    }
+
+    /* Input fields */
+    [data-testid="stSidebar"] [data-testid="stTextInput"] input {
+        background-color: #FFFFFF !important;
+        color: #141B2D !important;
+        -webkit-text-fill-color: #141B2D !important;
+        border: 1px solid #AAB2BF !important;
+        font-weight: 500 !important;
+        opacity: 1 !important;
+    }
+
+    /* Email and password placeholders */
+    [data-testid="stSidebar"] input::placeholder {
+        color: #475467 !important;
+        -webkit-text-fill-color: #475467 !important;
+        opacity: 1 !important;
+        font-weight: 500 !important;
+    }
+
+    /* Password visibility icon */
+    [data-testid="stSidebar"] [data-testid="stTextInput"] button {
+        color: #344054 !important;
+        opacity: 1 !important;
+    }
+
+    /* Sign in and create account buttons */
+    [data-testid="stSidebar"] [data-testid="stFormSubmitButton"] button {
+        background-color: #FF5A4E !important;
+        color: #FFFFFF !important;
+        border: 1px solid #FF5A4E !important;
+        font-weight: 700 !important;
+        opacity: 1 !important;
+    }
+
+    [data-testid="stSidebar"] [data-testid="stFormSubmitButton"] button p,
+    [data-testid="stSidebar"] [data-testid="stFormSubmitButton"] button span {
+        color: #FFFFFF !important;
+        opacity: 1 !important;
+    }
+
+    [data-testid="stSidebar"] [data-testid="stFormSubmitButton"] button:hover {
+        background-color: #E84940 !important;
+        border-color: #E84940 !important;
+    }
+
+    /* Google OAuth button */
+    [data-testid="stSidebar"] [data-testid="stLinkButton"] a {
+        background-color: #FF5A4E !important;
+        color: #FFFFFF !important;
+        border: 1px solid #FF5A4E !important;
+        border-radius: 10px !important;
+        font-weight: 700 !important;
+        opacity: 1 !important;
+        text-decoration: none !important;
+    }
+
+    [data-testid="stSidebar"] [data-testid="stLinkButton"] a p,
+    [data-testid="stSidebar"] [data-testid="stLinkButton"] a span {
+        color: #FFFFFF !important;
+        opacity: 1 !important;
+    }
+
+    [data-testid="stSidebar"] [data-testid="stLinkButton"] a:hover {
+        background-color: #E84940 !important;
+        border-color: #E84940 !important;
+    }
+
+    /* Sign in / Sign up tabs */
+    [data-testid="stSidebar"] [data-testid="stTabs"] button {
+        color: #FFFFFF !important;
+        font-weight: 600 !important;
+        opacity: 1 !important;
+    }
+
+    [data-testid="stSidebar"] [data-testid="stTabs"] button p {
+        color: #FFFFFF !important;
+    }
+
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
+
+# --------------------------------------------------
+# PAGE NAVIGATION STATE
+# --------------------------------------------------
+
 if "current_view" not in st.session_state:
     st.session_state.current_view = "landing"
 
 
-# Sidebar navigation and account
+# --------------------------------------------------
+# SIDEBAR
+# --------------------------------------------------
+
 with st.sidebar:
 
     st.markdown("## Navigation")
@@ -77,7 +210,11 @@ with st.sidebar:
     if st.button(
         "🏠 Home",
         use_container_width=True,
-        type="primary" if st.session_state.current_view == "landing" else "secondary",
+        type=(
+            "primary"
+            if st.session_state.current_view == "landing"
+            else "secondary"
+        ),
     ):
         st.session_state.current_view = "landing"
         st.rerun()
@@ -86,7 +223,11 @@ with st.sidebar:
     if st.button(
         "🎯 ATS Scorer",
         use_container_width=True,
-        type="primary" if st.session_state.current_view == "scorer" else "secondary",
+        type=(
+            "primary"
+            if st.session_state.current_view == "scorer"
+            else "secondary"
+        ),
     ):
         st.session_state.current_view = "scorer"
         st.rerun()
@@ -95,7 +236,11 @@ with st.sidebar:
     if st.button(
         "📊 History",
         use_container_width=True,
-        type="primary" if st.session_state.current_view == "history" else "secondary",
+        type=(
+            "primary"
+            if st.session_state.current_view == "history"
+            else "secondary"
+        ),
     ):
         st.session_state.current_view = "history"
         st.rerun()
@@ -104,7 +249,11 @@ with st.sidebar:
     if st.button(
         "📚 Resources",
         use_container_width=True,
-        type="primary" if st.session_state.current_view == "resources" else "secondary",
+        type=(
+            "primary"
+            if st.session_state.current_view == "resources"
+            else "secondary"
+        ),
     ):
         st.session_state.current_view = "resources"
         st.rerun()
@@ -112,16 +261,21 @@ with st.sidebar:
     st.markdown("---")
     st.markdown("### 👤 Account")
 
-    from frontend.services import supabase_client
+    # --------------------------------------------------
+    # SIGNED-IN USER
+    # --------------------------------------------------
 
-    # Signed-in user
     if st.session_state.access_token:
 
         st.caption(
             f"Signed in as **{st.session_state.user_email}**"
         )
 
-        if st.button("Sign out", use_container_width=True):
+        if st.button(
+            "Sign out",
+            use_container_width=True,
+        ):
+
             supabase_client.sign_out()
 
             for key in (
@@ -134,7 +288,10 @@ with st.sidebar:
 
             st.rerun()
 
-    # Signed-out user
+    # --------------------------------------------------
+    # SIGNED-OUT USER
+    # --------------------------------------------------
+
     else:
 
         if st.session_state.auth_error:
@@ -145,40 +302,52 @@ with st.sidebar:
             st.info(st.session_state.auth_info)
             st.session_state.auth_info = None
 
-        tab_in, tab_up = st.tabs(["Sign in", "Sign up"])
+        tab_in, tab_up = st.tabs(
+            ["Sign in", "Sign up"]
+        )
 
-        # Sign in
+        # ----------------------------------------------
+        # SIGN IN
+        # ----------------------------------------------
+
         with tab_in:
 
-            with st.form("signin_form", clear_on_submit=False):
+            with st.form(
+                "signin_form",
+                clear_on_submit=False,
+            ):
 
                 email = st.text_input(
                     "Email",
-                    key="signin_email"
+                    placeholder="Please enter your email",
+                    key="signin_email",
                 )
 
                 password = st.text_input(
                     "Password",
+                    placeholder="Please enter your password",
                     type="password",
-                    key="signin_pw"
+                    key="signin_pw",
                 )
 
                 submitted = st.form_submit_button(
                     "Sign in",
-                    use_container_width=True
+                    use_container_width=True,
                 )
 
             if submitted:
 
                 result = supabase_client.sign_in_with_password(
                     email,
-                    password
+                    password,
                 )
 
                 if "error" in result:
+
                     st.session_state.auth_error = result["error"]
 
                 else:
+
                     st.session_state.access_token = result["access_token"]
                     st.session_state.refresh_token = result["refresh_token"]
                     st.session_state.user_id = result["user_id"]
@@ -186,44 +355,55 @@ with st.sidebar:
 
                 st.rerun()
 
-        # Sign up
+        # ----------------------------------------------
+        # SIGN UP
+        # ----------------------------------------------
+
         with tab_up:
 
-            with st.form("signup_form", clear_on_submit=False):
+            with st.form(
+                "signup_form",
+                clear_on_submit=False,
+            ):
 
                 email_up = st.text_input(
                     "Email",
-                    key="signup_email"
+                    placeholder="Please enter your email",
+                    key="signup_email",
                 )
 
                 password_up = st.text_input(
                     "Password (min 6 chars)",
+                    placeholder="Please enter your password",
                     type="password",
-                    key="signup_pw"
+                    key="signup_pw",
                 )
 
                 submitted_up = st.form_submit_button(
                     "Create account",
-                    use_container_width=True
+                    use_container_width=True,
                 )
 
             if submitted_up:
 
                 result = supabase_client.sign_up_with_password(
                     email_up,
-                    password_up
+                    password_up,
                 )
 
                 if "error" in result:
+
                     st.session_state.auth_error = result["error"]
 
                 elif result.get("pending_confirmation"):
+
                     st.session_state.auth_info = (
                         f"Check your inbox — confirmation email sent to "
                         f"{result['email']}."
                     )
 
                 else:
+
                     st.session_state.access_token = result["access_token"]
                     st.session_state.refresh_token = result["refresh_token"]
                     st.session_state.user_id = result["user_id"]
@@ -231,30 +411,47 @@ with st.sidebar:
 
                 st.rerun()
 
+        # ----------------------------------------------
+        # GOOGLE OAUTH
+        # ----------------------------------------------
+
         st.markdown(
-            "<div style='text-align:center; margin:8px 0; "
-            "color:#CBD5E1;'>or</div>",
-            unsafe_allow_html=True
+            """
+            <div style="
+                text-align:center;
+                margin:12px 0;
+                color:#CBD5E1;
+                font-weight:500;
+            ">
+                or
+            </div>
+            """,
+            unsafe_allow_html=True,
         )
 
-        # Google OAuth
         oauth = supabase_client.google_oauth_url()
 
         if "error" in oauth:
+
             st.caption(
                 f"Google sign-in unavailable: {oauth['error']}"
             )
+
         else:
+
             st.link_button(
                 "Continue with Google",
                 url=oauth["url"],
                 use_container_width=True,
                 type="primary",
-                icon=":material/login:"
+                icon=":material/login:",
             )
 
 
-# Main page routing
+# --------------------------------------------------
+# MAIN PAGE ROUTING
+# --------------------------------------------------
+
 if st.session_state.current_view == "landing":
 
     from frontend.views import landing
