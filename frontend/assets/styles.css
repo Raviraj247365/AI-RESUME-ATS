@@ -2470,3 +2470,71 @@ section[data-testid="stSidebar"] div.stButton > button[kind="primary"] {
     border-color: #E84940 !important;
 }
 
+
+/* ==========================================
+   SIDEBAR LOGIN - CLEAR TEXT & HIGH CONTRAST
+   ========================================== */
+
+/* Email and password labels */
+[data-testid="stSidebar"] [data-testid="stTextInput"] label,
+[data-testid="stSidebar"] [data-testid="stTextInput"] label p {
+    color: #FFFFFF !important;
+    font-weight: 600 !important;
+    opacity: 1 !important;
+}
+
+/* Email and password entered text */
+[data-testid="stSidebar"] [data-testid="stTextInput"] input {
+    color: #141B2D !important;
+    background: #FFFFFF !important;
+    -webkit-text-fill-color: #141B2D !important;
+    font-weight: 500 !important;
+    border: 1px solid #AAB2BF !important;
+}
+
+/* Input placeholder */
+[data-testid="stSidebar"] input::placeholder {
+    color: #667085 !important;
+    opacity: 1 !important;
+}
+
+/* Password visibility icon */
+[data-testid="stSidebar"] [data-testid="stTextInput"] button {
+    color: #344054 !important;
+    opacity: 1 !important;
+}
+
+/* Sign in and Create account buttons */
+[data-testid="stSidebar"] [data-testid="stFormSubmitButton"] button {
+    background: #FF5A4E !important;
+    color: #FFFFFF !important;
+    border: 1px solid #FF5A4E !important;
+    font-weight: 700 !important;
+    opacity: 1 !important;
+}
+
+/* Ensure button text stays visible */
+[data-testid="stSidebar"] [data-testid="stFormSubmitButton"] button p,
+[data-testid="stSidebar"] [data-testid="stFormSubmitButton"] button span {
+    color: #FFFFFF !important;
+    opacity: 1 !important;
+}
+
+/* Button hover */
+[data-testid="stSidebar"] [data-testid="stFormSubmitButton"] button:hover {
+    background: #E84940 !important;
+    border-color: #E84940 !important;
+}
+
+/* Sign in / Sign up tabs */
+[data-testid="stSidebar"] [data-testid="stTabs"] button {
+    color: #FFFFFF !important;
+    font-weight: 600 !important;
+    opacity: 1 !important;
+}
+
+/* Tab text */
+[data-testid="stSidebar"] [data-testid="stTabs"] button p {
+    color: #FFFFFF !important;
+}
+
