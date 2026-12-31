@@ -233,7 +233,7 @@ with st.sidebar:
 
         st.markdown(
             "<div style='text-align:center; margin:8px 0; "
-            "color:#94a3b8;'>or</div>",
+            "color:#CBD5E1;'>or</div>",
             unsafe_allow_html=True
         )
 
@@ -249,6 +249,8 @@ with st.sidebar:
                 "Continue with Google",
                 url=oauth["url"],
                 use_container_width=True,
+                type="primary",
+                icon=":material/login:"
             )
 
 

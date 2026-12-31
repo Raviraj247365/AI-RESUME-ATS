@@ -2447,3 +2447,26 @@ section[data-testid="stSidebar"] div.stButton > button[kind="primary"] {
     color: #141B2D !important;
 }
 
+
+/* Google OAuth button - accessible contrast */
+[data-testid="stSidebar"] [data-testid="stLinkButton"] a {
+    background: #FF5A4E !important;
+    color: #FFFFFF !important;
+    border: 1px solid #FF5A4E !important;
+    border-radius: 10px !important;
+    font-weight: 700 !important;
+    opacity: 1 !important;
+    text-decoration: none !important;
+}
+
+[data-testid="stSidebar"] [data-testid="stLinkButton"] a p,
+[data-testid="stSidebar"] [data-testid="stLinkButton"] a span {
+    color: #FFFFFF !important;
+    opacity: 1 !important;
+}
+
+[data-testid="stSidebar"] [data-testid="stLinkButton"] a:hover {
+    background: #E84940 !important;
+    border-color: #E84940 !important;
+}
+
