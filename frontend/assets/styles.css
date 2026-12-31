@@ -2538,3 +2538,26 @@ section[data-testid="stSidebar"] div.stButton > button[kind="primary"] {
     color: #FFFFFF !important;
 }
 
+
+/* Fix Email and Password placeholder visibility */
+[data-testid="stSidebar"] input::placeholder,
+[data-testid="stSidebar"] input::-webkit-input-placeholder {
+    color: #475467 !important;
+    -webkit-text-fill-color: #475467 !important;
+    opacity: 1 !important;
+    font-weight: 500 !important;
+}
+
+/* Ensure placeholder remains visible on both fields */
+[data-testid="stSidebar"] [data-testid="stTextInput"] input {
+    background-color: #FFFFFF !important;
+    color: #141B2D !important;
+    -webkit-text-fill-color: #141B2D !important;
+}
+
+/* Password input placeholder */
+[data-testid="stSidebar"] input[type="password"]::placeholder {
+    color: #475467 !important;
+    opacity: 1 !important;
+}
+
