@@ -16,7 +16,6 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
-
 # --------------------------------------------------
 # SESSION STATE
 # --------------------------------------------------
@@ -32,13 +31,14 @@ for key, default in [
     if key not in st.session_state:
         st.session_state[key] = default
 
+if "current_view" not in st.session_state:
+    st.session_state.current_view = "landing"
 
 # --------------------------------------------------
 # SUPABASE CLIENT
 # --------------------------------------------------
 
 from frontend.services import supabase_client
-
 
 # --------------------------------------------------
 # GOOGLE OAUTH CALLBACK
@@ -56,22 +56,18 @@ if not st.session_state.access_token and "code" in st.query_params:
         st.session_state.auth_error = (
             f"Google sign-in failed: {result['error']}"
         )
-
     else:
         st.session_state.access_token = result["access_token"]
         st.session_state.refresh_token = result["refresh_token"]
         st.session_state.user_id = result["user_id"]
         st.session_state.user_email = result["email"]
-
         st.rerun()
-
 
 # --------------------------------------------------
 # LOAD CUSTOM CSS
 # --------------------------------------------------
 
 def load_css():
-
     css_path = (
         Path(__file__).parent
         / "assets"
@@ -81,7 +77,6 @@ def load_css():
     try:
         with open(css_path, "r", encoding="utf-8") as file:
             return f"<style>{file.read()}</style>"
-
     except FileNotFoundError:
         return ""
 
@@ -91,9 +86,8 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-
 # --------------------------------------------------
-# LOGIN ACCESSIBILITY OVERRIDES
+# LOGIN ACCESSIBILITY + PASSWORD EYE FIX
 # --------------------------------------------------
 
 st.markdown(
@@ -117,18 +111,40 @@ st.markdown(
         opacity: 1 !important;
     }
 
-    /* Email and password placeholders */
-    [data-testid="stSidebar"] input::placeholder {
+    /* Placeholders */
+    [data-testid="stSidebar"] [data-testid="stTextInput"] input::placeholder {
         color: #475467 !important;
         -webkit-text-fill-color: #475467 !important;
         opacity: 1 !important;
         font-weight: 500 !important;
     }
 
-    /* Password visibility icon */
+    /* Password visibility button - keep it visible */
     [data-testid="stSidebar"] [data-testid="stTextInput"] button {
-        color: #344054 !important;
+        color: #141B2D !important;
+        background: #FFFFFF !important;
         opacity: 1 !important;
+        visibility: visible !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+    }
+
+    /* Eye icon SVG */
+    [data-testid="stSidebar"] [data-testid="stTextInput"] button svg {
+        color: #141B2D !important;
+        stroke: #141B2D !important;
+        fill: none !important;
+        opacity: 1 !important;
+        visibility: visible !important;
+        width: 1.2rem !important;
+        height: 1.2rem !important;
+    }
+
+    /* Eye icon hover */
+    [data-testid="stSidebar"] [data-testid="stTextInput"] button:hover svg {
+        color: #FF5A4E !important;
+        stroke: #FF5A4E !important;
     }
 
     /* Sign in and create account buttons */
@@ -189,15 +205,6 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-
-# --------------------------------------------------
-# PAGE NAVIGATION STATE
-# --------------------------------------------------
-
-if "current_view" not in st.session_state:
-    st.session_state.current_view = "landing"
-
-
 # --------------------------------------------------
 # SIDEBAR
 # --------------------------------------------------
@@ -206,7 +213,6 @@ with st.sidebar:
 
     st.markdown("## Navigation")
 
-    # Home
     if st.button(
         "🏠 Home",
         use_container_width=True,
@@ -219,7 +225,6 @@ with st.sidebar:
         st.session_state.current_view = "landing"
         st.rerun()
 
-    # ATS Scorer
     if st.button(
         "🎯 ATS Scorer",
         use_container_width=True,
@@ -232,7 +237,6 @@ with st.sidebar:
         st.session_state.current_view = "scorer"
         st.rerun()
 
-    # History
     if st.button(
         "📊 History",
         use_container_width=True,
@@ -245,7 +249,6 @@ with st.sidebar:
         st.session_state.current_view = "history"
         st.rerun()
 
-    # Resources
     if st.button(
         "📚 Resources",
         use_container_width=True,
@@ -275,7 +278,6 @@ with st.sidebar:
             "Sign out",
             use_container_width=True,
         ):
-
             supabase_client.sign_out()
 
             for key in (
@@ -343,11 +345,8 @@ with st.sidebar:
                 )
 
                 if "error" in result:
-
                     st.session_state.auth_error = result["error"]
-
                 else:
-
                     st.session_state.access_token = result["access_token"]
                     st.session_state.refresh_token = result["refresh_token"]
                     st.session_state.user_id = result["user_id"]
@@ -392,18 +391,15 @@ with st.sidebar:
                 )
 
                 if "error" in result:
-
                     st.session_state.auth_error = result["error"]
 
                 elif result.get("pending_confirmation"):
-
                     st.session_state.auth_info = (
                         f"Check your inbox — confirmation email sent to "
                         f"{result['email']}."
                     )
 
                 else:
-
                     st.session_state.access_token = result["access_token"]
                     st.session_state.refresh_token = result["refresh_token"]
                     st.session_state.user_id = result["user_id"]
@@ -446,7 +442,6 @@ with st.sidebar:
                 type="primary",
                 icon=":material/login:",
             )
-
 
 # --------------------------------------------------
 # MAIN PAGE ROUTING
