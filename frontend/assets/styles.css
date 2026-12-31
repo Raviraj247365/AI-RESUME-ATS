@@ -2388,3 +2388,62 @@ section[data-testid="stSidebar"] div.stButton > button[kind="primary"] {
         padding: 1.25rem 1rem 2rem;
     }
 }
+
+/* ==========================================
+   ACCESSIBILITY FIX - TEXT CONTRAST
+   ========================================== */
+
+/* Main content text */
+.stApp [data-testid="stMain"] {
+    color: #141B2D !important;
+}
+
+/* Markdown text and paragraphs */
+.stApp [data-testid="stMain"] [data-testid="stMarkdownContainer"],
+.stApp [data-testid="stMain"] [data-testid="stMarkdownContainer"] p,
+.stApp [data-testid="stMain"] [data-testid="stMarkdownContainer"] span,
+.stApp [data-testid="stMain"] [data-testid="stMarkdownContainer"] li {
+    color: #252B36 !important;
+}
+
+/* Info and alert messages */
+.stApp [data-testid="stMain"] [data-testid="stAlert"],
+.stApp [data-testid="stMain"] [data-testid="stAlert"] p,
+.stApp [data-testid="stMain"] [data-testid="stAlert"] span {
+    color: #141B2D !important;
+}
+
+/* Analysis option radio labels */
+.stApp [data-testid="stMain"] [data-testid="stRadio"] label,
+.stApp [data-testid="stMain"] [data-testid="stRadio"] label p,
+.stApp [data-testid="stMain"] [data-testid="stRadio"] label span {
+    color: #141B2D !important;
+    font-weight: 500 !important;
+}
+
+/* Form labels */
+.stApp [data-testid="stMain"] label,
+.stApp [data-testid="stMain"] label p {
+    color: #252B36 !important;
+    font-weight: 600 !important;
+}
+
+/* Input text */
+.stApp [data-testid="stMain"] input,
+.stApp [data-testid="stMain"] textarea {
+    color: #141B2D !important;
+}
+
+/* Placeholder visibility */
+.stApp [data-testid="stMain"] input::placeholder,
+.stApp [data-testid="stMain"] textarea::placeholder {
+    color: #6B7280 !important;
+    opacity: 1 !important;
+}
+
+/* Light cards */
+.stApp [data-testid="stMain"] [data-testid="stAlert"],
+.stApp [data-testid="stMain"] [data-testid="stRadio"] {
+    color: #141B2D !important;
+}
+
